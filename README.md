@@ -46,7 +46,6 @@ This pipeline eliminates manual GUI repetition across large aerodynamic paramete
 ├── README.md                              # Full technical documentation & reproduction guide
 ├── run_cfd_sweep.py                       # Master automation script (Stages A–D + CLI)
 ├── requirements.txt                       # Python dependencies (matplotlib, Pillow)
-├── .gitignore                             # Excludes large .msh/.cas/.dat binaries & logs
 ├── templates/
 │   ├── rocket_master.wft                  # Fluent Watertight Geometry meshing workflow
 │   ├── M07_SL_SST_CurvCorr.set            # Fluent solver settings (Mach 0.70, Sea Level)
@@ -54,25 +53,21 @@ This pipeline eliminates manual GUI repetition across large aerodynamic paramete
 └── results/
     └── M07_SL_CurvCorr/
         ├── sweep_summary.csv              # Master aerodynamic & QA metrics for all 38 configs
-        ├── plots/
-        │   ├── sweep_cd_vs_angle.png      # Pointed vs. Slant total Cd and net delta-Cd
-        │   ├── sweep_drag_breakdown.png   # Stacked component drag vs. deployment angle
-        │   ├── sweep_qa_health.png        # Ortho quality, mass imbalance, y+, runtime scorecard
-        │   └── *_sweep.gif                # 0° -> 90° Mach, Cp, and 3D hero animations
-        └── configs/
-            └── <ConfigName>/
-                ├── <ConfigName>_dashboard.png
-                └── renders/
-                    ├── mach_sym_full.png
-                    ├── mach_sym_zoom.png
-                    ├── cp_sym_zoom.png
-                    ├── hero_3d_pathlines.png
-                    └── yplus_3d.png
+        └── plots/
+            ├── sweep_cd_vs_angle.png      # Pointed vs. Slant total Cd and net delta-Cd
+            ├── sweep_drag_breakdown.png   # Stacked component drag vs. deployment angle
+            ├── sweep_qa_health.png        # Ortho quality, mass imbalance, y+, runtime scorecard
+            └── *_sweep.gif                # 0° -> 90° Mach, Cp, and 3D hero animations
 ```
 
-*Note: Raw `.pmdb` CAD exports (if hosted separately due to size) are attached to the GitHub Releases page. Binary `.msh.h5`, `.cas.h5`, and `.dat.h5` solution files (~25–40 GB total) are excluded from version control and can be regenerated deterministically using `run_cfd_sweep.py`.*
+### Attached Archives (GitHub Releases — `v1.0`)
+To stay within repository size limits, the per-configuration visual archive and raw CAD geometries are hosted under **Releases** in the right sidebar:
+* **`configs_dashboards_and_renders_*runs.zip`** — Individual folders for each completed configuration containing:
+  * `<ConfigName>_dashboard.png` (4-panel residuals, drag convergence, component breakdown, and $y^+$ QA plot)
+  * `renders/mach_sym_full.png`, `mach_sym_zoom.png`, `cp_sym_zoom.png`, `hero_3d_pathlines.png`, and `yplus_3d.png` (`1920×1080` off-screen Fluent renders)
+* **`PMDB_exports_38configs.zip`** — All 38 exported `.pmdb` half-domain CAD geometries (`Pointed_0`–`Pointed_90`, `Slant_0`–`Slant_90`).
 
----
+*Note: Binary Fluent `.msh.h5`, `.cas.h5`, and `.dat.h5` solution files (~25–40 GB total) and run logs are excluded from GitHub and can be regenerated deterministically using `run_cfd_sweep.py`, the templates above, and the `.pmdb` archive.*
 
 ## 4. Aerodynamic & Numerical Model Specification
 
