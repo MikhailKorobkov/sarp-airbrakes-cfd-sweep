@@ -31,7 +31,7 @@ ACTIVE_APPS = {            # Always force ACTIVE_PROCS if any of these are runni
 
 WARMUP_ITERS = 30          # Stage 1: First Order Upwind + damped explicit relaxation
 RETRY_WARMUP_ITERS = 60    # Extended Stage 1 warmup used automatically if a solve diverges once
-MAIN_ITERS = 220           # Stage 2: Second Order Upwind (auto-stops via cd-converged)
+MAIN_ITERS = 320           # Stage 2: Second Order Upwind (auto-stops via cd-converged)
 MEAN_WINDOW = 30           # Trailing iterations averaged for oscillation-resistant Cd reporting
 MIN_FREE_GB = 5.0          # Pause sweep cleanly if output drive drops below this free space
 CLEAN_FM_SCRATCH = True    # Deletes temporary FM_* meshing folders, keeps full .msh/.cas/.dat
@@ -49,6 +49,11 @@ RENDER_TARGETS = [
     ("auto-mach-sym", "view-full", "mach_sym_full.png"),
     ("auto-mach-sym", "view-zoom", "mach_sym_zoom.png"),
     ("auto-cp-sym", "view-zoom", "cp_sym_zoom.png"),
+    ("auto-mach-flap-upper", "view-flap-upper", "mach_flap_upper.png"),
+    ("auto-cp-flap-upper", "view-flap-upper", "cp_flap_upper.png"),
+    ("auto-mach-flap-lower", "view-flap-lower", "mach_flap_lower.png"),
+    ("auto-cp-flap-lower", "view-flap-lower", "cp_flap_lower.png"),
+    ("auto-mach-xslice-ab", "view-xslice-ab", "mach_xslice_ab.png"),
     ("auto-scene-hero", "view-iso3d", "hero_3d_pathlines.png"),
     ("auto-yplus-walls", "view-iso3d", "yplus_3d.png"),
 ]
@@ -228,14 +233,20 @@ def run_fluent(args, cwd: Path, log_path: Path, echo_keywords=(), echo_every_n_i
                         print(f"    | {stripped}")
         rc = proc.wait()
     except KeyboardInterrupt:
-        print("\n[!] Interrupt received — terminating active Fluent subprocess...")
-        proc.terminate()
+        print("\n[!] Interrupt received — terminating active Fluent process tree...")
+        if sys.platform == "win32":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        else:
+            proc.terminate()
         try:
             proc.wait(timeout=15)
         except subprocess.TimeoutExpired:
             proc.kill()
         raise
-
     return rc
 
 
@@ -247,11 +258,15 @@ def write_mesh_scripts(wft_file: Path, pmdb_path: Path, run_dir: Path, msh_path:
         f'workflow.LoadWorkflow(FilePath=r"{wft_file.as_posix()}")\n'
         'imp = workflow.TaskObject["Import Geometry"]\n'
         'try:\n'
+        '    saved_unit = imp.Arguments.getState().get("LengthUnit", "m")\n'
+        'except Exception:\n'
+        '    saved_unit = "m"\n'
+        'try:\n'
         '    if getattr(imp, "State", "") == "Executed":\n'
         '        imp.Revert()\n'
         'except Exception:\n'
         '    pass\n'
-        f'imp.Arguments.setState({{"FileName": r"{pmdb_path.as_posix()}"}})\n'
+        f'imp.Arguments.setState({{"FileName": r"{pmdb_path.as_posix()}", "LengthUnit": saved_unit}})\n'
         'try:\n'
         '    target = workflow.TaskObject["Improve Volume Mesh"]\n'
         'except Exception:\n'
@@ -261,6 +276,7 @@ def write_mesh_scripts(wft_file: Path, pmdb_path: Path, run_dir: Path, msh_path:
     driver_py.write_text(driver_code, encoding="utf-8")
 
     jou_lines = [
+        "/file/confirm-overwrite? no",
         f'(%py-exec "exec(open(r\'{driver_py.as_posix()}\').read())")',
         f'/file/write-mesh "{msh_path.as_posix()}"',
         "/exit",
@@ -303,6 +319,8 @@ def write_solve_journal(
     # Stage 2: Second Order Upwind + restore full relaxation to convergence
     for var in ("density", "mom", "k", "omega", "temperature"):
         lines.append(f"/solve/set/discretization-scheme/{var} 1")
+    lines.append("/solve/set/high-order-term-relaxation/enable yes")
+    lines.append("/solve/set/high-order-term-relaxation/options/relaxation-factor 0.5")
     if damped_relax:
         for var, val in STAGE2_RELAX.items():
             lines.append(f"/solve/set/pseudo-time-method/relaxation-factors/{var} {val}")
@@ -353,6 +371,28 @@ def write_render_journal(cas_path: Path, views_file: Path, renders_dir: Path):
         # 6. 3D Hero Scene combining surface Cp + 3D Mach ribbons
         "/display/objects/create scene auto-scene-hero "
         "graphics-objects add auto-cp-walls q add auto-pathlines-3d q q q",
+        # 7. Per-flap meridional planes (45 deg from Z=0) + cross-stream slice at X=1.48 m
+        "/surface/plane-surface plane-flap-upper three-points 0 0 0 1 0 0 0 1 -1",
+        "/surface/plane-surface plane-flap-lower three-points 0 0 0 1 0 0 0 -1 -1",
+        "/surface/plane-surface plane-xslice-ab yz-plane 1.48",
+        # 8. Upper flap (+Y, -Z) Mach and Cp contours
+        "/display/objects/create contour auto-mach-flap-upper field mach-number "
+        "surfaces-list plane-flap-upper () "
+        "range-option auto-range-off minimum 0 maximum 1.1 q q q",
+        "/display/objects/create contour auto-cp-flap-upper field pressure-coefficient "
+        "surfaces-list plane-flap-upper () "
+        "range-option auto-range-off minimum -0.8 maximum 1.0 q q q",
+        # 9. Lower flap (-Y, -Z) Mach and Cp contours
+        "/display/objects/create contour auto-mach-flap-lower field mach-number "
+        "surfaces-list plane-flap-lower () "
+        "range-option auto-range-off minimum 0 maximum 1.1 q q q",
+        "/display/objects/create contour auto-cp-flap-lower field pressure-coefficient "
+        "surfaces-list plane-flap-lower () "
+        "range-option auto-range-off minimum -0.8 maximum 1.0 q q q",
+        # 10. Cross-stream Mach contour at airbrake station (both flaps visible)
+        "/display/objects/create contour auto-mach-xslice-ab field mach-number "
+        "surfaces-list plane-xslice-ab () "
+        "range-option auto-range-off minimum 0 maximum 1.1 q q q",
     ]
 
     for obj_name, view_name, png_name in RENDER_TARGETS:
@@ -436,6 +476,10 @@ def build_sweep_gifs(out_dir: Path, duration_ms: int = 450):
         ("mach_sym_full.png", "mach_full"),
         ("mach_sym_zoom.png", "mach_zoom"),
         ("cp_sym_zoom.png", "cp_zoom"),
+        ("mach_flap_upper.png", "mach_flap_upper"),
+        ("cp_flap_upper.png", "cp_flap_upper"),
+        ("mach_flap_lower.png", "mach_flap_lower"),
+        ("mach_xslice_ab.png", "mach_xslice_ab"),
         ("hero_3d_pathlines.png", "hero_3d"),
     ]
 
@@ -567,12 +611,17 @@ def analyze_solve_log(solve_log: Path):
         "Divergence detected" in text
         or "floating point exception" in text
     )
+
+    stage2_marker = "/solve/set/discretization-scheme/density 1"
+    stage2_text = text.split(stage2_marker, 1)[1] if stage2_marker in text else text
+    tail_text = "\n".join(text.splitlines()[-250:])
+
     flags = []
     if not converged:
         flags.append("max_iters_reached")
-    if "temperature limited to" in text:
+    if "temperature limited to" in tail_text:
         flags.append("temp_limited")
-    if "Stabilizing " in text:
+    if stage2_text.count("Stabilizing ") >= 3:
         flags.append("amg_stabilized")
     if "Error:" in text or "Failed to allocate" in text or diverged:
         flags.append("solver_error")
