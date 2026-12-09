@@ -4,7 +4,7 @@
         "ROOT": {
             "TaskObject:TaskObject1": {
                 "Arguments": {
-                    "FileName": "C:\\airbrakes_CFD\\PMDB_exports\\Slant_5.pmdb",
+                    "FileName": "C:\\airbrakes_CFD\\PMDB_exports\\Pointed_10.pmdb",
                     "LengthUnit": "m",
                     "NumParts": "1"
                 },
@@ -224,6 +224,7 @@
                 "Arguments": {
                     "MeshSolidRegions": "false",
                     "PrismPreferences": {
+                        "PrismGapFactor": "0.5",
                         "PrismKeepFirstLayer": "yes",
                         "ShowPrismPreferences": "true"
                     },
@@ -235,7 +236,7 @@
                         "Avoid1_8Transition": "yes",
                         "CheckSelfProximity": "no",
                         "QualityWarningLimit": "0.14999999999999999",
-                        "ShowVolumeMeshPreferences": "true"
+                        "ShowVolumeMeshPreferences": "false"
                     }
                 },
                 "CheckPoint": "default-on",
@@ -259,7 +260,7 @@
                     ],
                     "BOIGrowthRate": "1.2",
                     "BOIMaxSize": "0.0050000000000000001",
-                    "BOIMinSize": "0.00050000000000000001",
+                    "BOIMinSize": "0.002",
                     "BOISize": "0.0050000000000000001",
                     "BOIZoneorLabel": "label",
                     "CompleteFaceLabelList": [
@@ -548,8 +549,9 @@
                     "FirstHeight": "5.0000000000000002e-05",
                     "InvalidAdded": "yes",
                     "LocalPrismPreferences": {
-                        "Continuous": "Continuous",
-                        "ModifyAtInvalidNormals": "yes",
+                        "AdditionalIgnoredLayers": "1",
+                        "Continuous": "Stair Step",
+                        "ModifyAtInvalidNormals": "no",
                         "RemeshAtInvalidNormals": "yes",
                         "ShowLocalPrismPreferences": "true"
                     },
@@ -572,8 +574,8 @@
                     "CellQualityLimit": "0.14999999999999999",
                     "QualityMethod": "Orthogonal",
                     "VMImprovePreferences": {
-                        "ShowVMImprovePreferences": "false",
-                        "VIQualityIterations": "5",
+                        "ShowVMImprovePreferences": "true",
+                        "VIQualityIterations": "20",
                         "VIQualityMinAngle": "0",
                         "VIgnoreFeature": "yes"
                     }
@@ -599,7 +601,7 @@
                     "TaskObject11",
                     "TaskObject17"
                 ],
-                "WorkflowType": "rocket_master"
+                "WorkflowType": "rocket_master_10deg"
             }
         }
     },
@@ -608,7 +610,7 @@
         "ROOT": {
             "GlobalSettings": {
                 "AreaUnit": "m^2",
-                "CurrentTask": "TaskObject17",
+                "CurrentTask": "TaskObject10",
                 "EnableCleanCAD": "true",
                 "EnableComplexMeshing": "false",
                 "InitialVersion": "26.1",
