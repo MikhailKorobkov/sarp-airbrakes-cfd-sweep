@@ -36,6 +36,9 @@ Validated across all **38 configurations** (`Pointed_0`–`Pointed_90` and `Slan
 | **Cross-Stream Slice (`X = 1.48 m`) Mach** | ![Pointed Cross-Stream Mach](results/M07_SL_Unified/plots/Pointed_mach_xslice_ab_sweep.gif) | ![Slant Cross-Stream Mach](results/M07_SL_Unified/plots/Slant_mach_xslice_ab_sweep.gif) |
 | **Symmetry Plane (`Z = 0`) Zoom Mach** | ![Pointed Symmetry Mach](results/M07_SL_Unified/plots/Pointed_mach_zoom_sweep.gif) | ![Slant Symmetry Mach](results/M07_SL_Unified/plots/Slant_mach_zoom_sweep.gif) |
 | **3D Surface $C_p$ + Mach Pathlines** | ![Pointed 3D Hero](results/M07_SL_Unified/plots/Pointed_hero_3d_sweep.gif) | ![Slant 3D Hero](results/M07_SL_Unified/plots/Slant_hero_3d_sweep.gif) |
+
+
+
 ![Sweep QA and Health Monitor](results/M07_SL_Unified/plots/sweep_qa_health.png)
 
 ---
